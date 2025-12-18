@@ -1,0 +1,218 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+
+# -------------------------------
+# PAGE CONFIG
+# -------------------------------
+st.set_page_config(
+    page_title="AI Adoption & Productivity Impact Dashboard",
+    layout="wide"
+)
+
+st.title("📊 AI Adoption & Productivity Impact in Financial Services")
+st.caption("Analyzing adoption, productivity, ROI, workforce impact, and scenario simulations")
+
+# -------------------------------
+# LOAD DATA
+# -------------------------------
+@st.cache_data
+def load_data():
+    return pd.read_csv("ai_adoption_data.csv")
+
+df = load_data()
+
+# -------------------------------
+# SIDEBAR FILTERS
+# -------------------------------
+st.sidebar.header("🔎 Filters")
+
+departments = st.sidebar.multiselect(
+    "Select Departments",
+    options=df["Department"].unique(),
+    default=df["Department"].unique()
+)
+
+use_cases = st.sidebar.multiselect(
+    "Select AI Use Cases",
+    options=df["AI_Use_Case"].unique(),
+    default=df["AI_Use_Case"].unique()
+)
+
+filtered_df = df[
+    (df["Department"].isin(departments)) &
+    (df["AI_Use_Case"].isin(use_cases))
+]
+
+# -------------------------------
+# 1️⃣ AI ADOPTION DASHBOARD
+# -------------------------------
+st.header("1️⃣ AI Adoption Dashboard")
+
+adoption_summary = (
+    filtered_df
+    .groupby("Department")["Adoption_Rate"]
+    .mean()
+    .reset_index()
+)
+
+st.bar_chart(
+    adoption_summary.set_index("Department"),
+    height=350
+)
+
+st.info("Shows which departments are adopting AI faster.")
+
+# -------------------------------
+# 2️⃣ PRODUCTIVITY UPLIFT
+# -------------------------------
+st.header("2️⃣ Productivity Uplift Analysis")
+
+prod_summary = (
+    filtered_df
+    .groupby("Department")["Productivity_Uplift_Percent"]
+    .mean()
+    .reset_index()
+)
+
+st.line_chart(
+    prod_summary.set_index("Department"),
+    height=350
+)
+
+st.success("Direct measurement of workforce productivity improvement from AI.")
+
+# -------------------------------
+# 3️⃣ ROI & COST EFFICIENCY
+# -------------------------------
+st.header("3️⃣ ROI & Cost Efficiency")
+
+roi_df = filtered_df.copy()
+roi_df["Calculated_ROI_%"] = (
+    (roi_df["Annual_Cost_Savings_USD"] - roi_df["AI_Implementation_Cost_USD"])
+    / roi_df["AI_Implementation_Cost_USD"]
+) * 100
+
+st.dataframe(
+    roi_df[[
+        "Department",
+        "AI_Use_Case",
+        "AI_Implementation_Cost_USD",
+        "Annual_Cost_Savings_USD",
+        "Calculated_ROI_%"
+    ]],
+    use_container_width=True
+)
+
+st.warning("Evaluates ROI and cost efficiency per AI deployment.")
+
+# -------------------------------
+# 4️⃣ RESISTANCE & WORKFORCE IMPACT
+# -------------------------------
+st.header("4️⃣ Resistance & Workforce Impact")
+
+impact_df = filtered_df.copy()
+impact_df["Workforce_Change"] = (
+    impact_df["Employees_After_AI"] - impact_df["Employees_Before_AI"]
+)
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("Resistance vs Skill Gap")
+    st.scatter_chart(
+        impact_df,
+        x="Resistance_Index",
+        y="Skill_Gap_Index",
+        size="Adoption_Rate",
+        height=350
+    )
+
+with col2:
+    st.subheader("Workforce Change")
+    st.bar_chart(
+        impact_df.groupby("Department")["Workforce_Change"].mean(),
+        height=350
+    )
+
+st.error("Highlights employee resistance, skill gaps, and workforce shifts.")
+
+# -------------------------------
+# 5️⃣ SCENARIO SIMULATION
+# -------------------------------
+st.header("5️⃣ Scenario Simulation / Forecasting")
+
+st.markdown("Simulate how increased AI adoption affects ROI")
+
+adoption_multiplier = st.slider(
+    "Increase Adoption Rate (%)",
+    min_value=0,
+    max_value=50,
+    value=10
+)
+
+simulation_df = filtered_df.copy()
+simulation_df["Simulated_Savings"] = (
+    simulation_df["Annual_Cost_Savings_USD"] *
+    (1 + adoption_multiplier / 100)
+)
+
+simulation_df["Simulated_ROI_%"] = (
+    (simulation_df["Simulated_Savings"] - simulation_df["AI_Implementation_Cost_USD"])
+    / simulation_df["AI_Implementation_Cost_USD"]
+) * 100
+
+st.line_chart(
+    simulation_df.groupby("Department")["Simulated_ROI_%"].mean(),
+    height=350
+)
+
+st.info("Helps leadership optimize human + AI workforce mix.")
+
+# -------------------------------
+# 6️⃣ DEPARTMENT VS AI TOOL MAPPING
+# -------------------------------
+st.header("6️⃣ Department vs AI Use Case Mapping")
+
+mapping_df = (
+    filtered_df
+    .groupby(["Department", "AI_Use_Case"])
+    .size()
+    .reset_index(name="Deployments")
+)
+
+st.dataframe(mapping_df, use_container_width=True)
+
+st.success("Shows practical AI deployment patterns across functions.")
+
+# -------------------------------
+# 7️⃣ DATA EXPLORATION & DOWNLOAD
+# -------------------------------
+st.header("7️⃣ Data Exploration & Download")
+
+st.dataframe(filtered_df, use_container_width=True)
+
+csv = filtered_df.to_csv(index=False).encode("utf-8")
+st.download_button(
+    label="⬇️ Download Filtered Data (CSV)",
+    data=csv,
+    file_name="ai_adoption_filtered.csv",
+    mime="text/csv"
+)
+
+# -------------------------------
+# CONCLUSION
+# -------------------------------
+st.divider()
+st.subheader("✅ Conclusion")
+
+st.markdown("""
+- Covers **AI adoption speed**
+- Measures **productivity uplift**
+- Evaluates **ROI & cost efficiency**
+- Analyzes **workforce resistance & skills**
+- Enables **scenario forecasting**
+- Maps **AI usage across departments**
+- Supports **data transparency & exploration**
+
+
